@@ -153,6 +153,10 @@ class FileExplorer:
         return self.current_path
 
 
+def test_FileManager():
+    file_manager = FileManager()
+
+
 def main_menu():
     file_explorer = FileExplorer()
     file_manager = FileManager()
