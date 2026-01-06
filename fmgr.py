@@ -13,16 +13,67 @@ import shutil
         et sortir la sélection de la classe "métier"
 """
 
+""" class permettant de gérer le système de fichiers et donc testé filemanager"""
+class NewFileSystem:
+    
+    def listdir(self, directory_path):
+        """List directory contents"""
+        return os.listdir(directory_path)
+    
+    def join_path(self, *paths):
+        """Join path components"""
+        return os.path.join(*paths)
+    
+    def exists(self, path):
+        """Check if path exists"""
+        return os.path.exists(path)
+    
+    def isfile(self, path):
+        """Check if path is a file"""
+        return os.path.isfile(path)
+    
+    def isdir(self, path):
+        """Check if path is a directory"""
+        return os.path.isdir(path)
+    
+    def basename(self, path):
+        """Get the base name of a path"""
+        return os.path.basename(path)
+    
+    def dirname(self, path):
+        """Get the directory name of a path"""
+        return os.path.dirname(path)
+    
+    def expanduser(self, path):
+        """Expand user home directory"""
+        return os.path.expanduser(path)
+    
+    def remove(self, path):
+        """Remove a file"""
+        return os.remove(path)
+    
+    def copy2(self, src, dst):
+        """Copy a file with metadata"""
+        return shutil.copy2(src, dst)
+    
+    def move(self, src, dst):
+        """Move a file or directory"""
+        return shutil.move(src, dst)
+    
+    def rmtree(self, path):
+        """Remove a directory tree"""
+        return shutil.rmtree(path)
 
 class FileSelector:
-    def __init__(self):
+    def __init__(self, file_system=None):
         self.selected_files = []
         self.current_directory_contents = []
+        self.fs = file_system if file_system else NewFileSystem()
 
     def load_directory_contents(self, directory_path):
         """Load the contents of a directory"""
         try:
-            self.current_directory_contents = os.listdir(directory_path)
+            self.current_directory_contents = self.fs.listdir(directory_path)
             return self.current_directory_contents
         except Exception as e:
             print(f"Error loading directory contents: {e}")
@@ -40,12 +91,12 @@ class FileSelector:
             # Select files
             for index in selected_indices:
                 if 0 <= index < len(self.current_directory_contents):
-                    full_path = os.path.join(directory_path, self.current_directory_contents[index])
+                    full_path = self.fs.join_path(directory_path, self.current_directory_contents[index])
                     self.selected_files.append(full_path)
             
             print("Selected files:")
             for file in self.selected_files:
-                print(f" - {os.path.basename(file)}")
+                print(f" - {self.fs.basename(file)}")
             
             return self.selected_files
         except ValueError:
@@ -65,16 +116,17 @@ class FileSelector:
 
 
 class FileManager:
-    def __init__(self):
-        self.file_selector = FileSelector()
+    def __init__(self, file_system=None):
+        self.fs = file_system if file_system else NewFileSystem()
+        self.file_selector = FileSelector(self.fs)
 
     def copy_files(self, destination):
         """Copy selected files"""
         try:
             selected_files = self.file_selector.get_selected_files()
             for file in selected_files:
-                if os.path.exists(file):
-                    shutil.copy2(file, destination)
+                if self.fs.exists(file):
+                    self.fs.copy2(file, destination)
             print(f"{len(selected_files)} file(s) copied")
             self.file_selector.clear_selection()
         except Exception as e:
@@ -85,8 +137,8 @@ class FileManager:
         try:
             selected_files = self.file_selector.get_selected_files()
             for file in selected_files:
-                if os.path.exists(file):
-                    shutil.move(file, destination)
+                if self.fs.exists(file):
+                    self.fs.move(file, destination)
             print(f"{len(selected_files)} file(s) moved")
             self.file_selector.clear_selection()
         except Exception as e:
@@ -97,28 +149,31 @@ class FileManager:
         try:
             selected_files = self.file_selector.get_selected_files()
             for file in selected_files:
-                if os.path.isfile(file):
-                    os.remove(file)
-                elif os.path.isdir(file):
-                    shutil.rmtree(file)
+                if self.fs.isfile(file):
+                    self.fs.remove(file)
+                elif self.fs.isdir(file):
+                    self.fs.rmtree(file)
             print(f"{len(selected_files)} file(s)/folder(s) deleted")
             self.file_selector.clear_selection()
         except Exception as e:
             print(f"Delete error: {e}")
+
+
 class FileExplorer:
-    def __init__(self, initial_path=None):
+    def __init__(self, initial_path=None, file_system=None):
         """Initialize FileExplorer with a starting path"""
-        self.current_path = initial_path if initial_path else os.path.expanduser('~')
+        self.fs = file_system if file_system else NewFileSystem()
+        self.current_path = initial_path if initial_path else self.fs.expanduser('~')
 
     def display_directory_contents(self):
         """Display contents of the current directory"""
         try:
-            contents = os.listdir(self.current_path)
+            contents = self.fs.listdir(self.current_path)
             print(f"\nCurrent Directory: {self.current_path}")
             print("-" * 50)
             for index, element in enumerate(contents):
-                full_path = os.path.join(self.current_path, element)
-                element_type = "📁 Folder" if os.path.isdir(full_path) else "📄 File"
+                full_path = self.fs.join_path(self.current_path, element)
+                element_type = "📁 Folder" if self.fs.isdir(full_path) else "📄 File"
                 print(f"{index}. {element_type}: {element}")
             return contents
         except PermissionError:
@@ -131,11 +186,11 @@ class FileExplorer:
     def navigate(self, index):
         """Navigate to a subdirectory"""
         try:
-            contents = os.listdir(self.current_path)
+            contents = self.fs.listdir(self.current_path)
             selected_element = contents[index]
-            full_path = os.path.join(self.current_path, selected_element)
+            full_path = self.fs.join_path(self.current_path, selected_element)
             
-            if os.path.isdir(full_path):
+            if self.fs.isdir(full_path):
                 self.current_path = full_path
                 self.display_directory_contents()
             else:
@@ -145,7 +200,7 @@ class FileExplorer:
 
     def go_to_parent_directory(self):
         """Move to the parent directory"""
-        self.current_path = os.path.dirname(self.current_path)
+        self.current_path = self.fs.dirname(self.current_path)
         self.display_directory_contents()
 
     def get_current_path(self):
