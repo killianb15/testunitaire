@@ -66,43 +66,7 @@ class FileSelector:
 
 class FileManager:
     def __init__(self):
-        self.current_path = os.path.expanduser('~')
         self.file_selector = FileSelector()
-
-    def display_directory_contents(self):
-        """Display contents of the current directory"""
-        try:
-            contents = self.file_selector.load_directory_contents(self.current_path)
-            print(f"\nCurrent Directory: {self.current_path}")
-            print("-" * 50)
-            for index, element in enumerate(contents):
-                full_path = os.path.join(self.current_path, element)
-                element_type = "📁 Folder" if os.path.isdir(full_path) else "📄 File"
-                print(f"{index}. {element_type}: {element}")
-        except PermissionError:
-            print("Access denied to this directory.")
-        except Exception as e:
-            print(f"Error: {e}")
-
-    def navigate(self, index):
-        """Navigate to a subdirectory"""
-        try:
-            contents = os.listdir(self.current_path)
-            selected_element = contents[index]
-            full_path = os.path.join(self.current_path, selected_element)
-            
-            if os.path.isdir(full_path):
-                self.current_path = full_path
-                self.display_directory_contents()
-            else:
-                print(f"Cannot open file {selected_element}")
-        except Exception as e:
-            print(f"Navigation error: {e}")
-
-    def go_to_parent_directory(self):
-        """Move to the parent directory"""
-        self.current_path = os.path.dirname(self.current_path)
-        self.display_directory_contents()
 
     def copy_files(self, destination):
         """Copy selected files"""
@@ -141,9 +105,56 @@ class FileManager:
             self.file_selector.clear_selection()
         except Exception as e:
             print(f"Delete error: {e}")
+class FileExplorer:
+    def __init__(self, initial_path=None):
+        """Initialize FileExplorer with a starting path"""
+        self.current_path = initial_path if initial_path else os.path.expanduser('~')
+
+    def display_directory_contents(self):
+        """Display contents of the current directory"""
+        try:
+            contents = os.listdir(self.current_path)
+            print(f"\nCurrent Directory: {self.current_path}")
+            print("-" * 50)
+            for index, element in enumerate(contents):
+                full_path = os.path.join(self.current_path, element)
+                element_type = "📁 Folder" if os.path.isdir(full_path) else "📄 File"
+                print(f"{index}. {element_type}: {element}")
+            return contents
+        except PermissionError:
+            print("Access denied to this directory.")
+            return []
+        except Exception as e:
+            print(f"Error: {e}")
+            return []
+
+    def navigate(self, index):
+        """Navigate to a subdirectory"""
+        try:
+            contents = os.listdir(self.current_path)
+            selected_element = contents[index]
+            full_path = os.path.join(self.current_path, selected_element)
+            
+            if os.path.isdir(full_path):
+                self.current_path = full_path
+                self.display_directory_contents()
+            else:
+                print(f"Cannot open file {selected_element}")
+        except Exception as e:
+            print(f"Navigation error: {e}")
+
+    def go_to_parent_directory(self):
+        """Move to the parent directory"""
+        self.current_path = os.path.dirname(self.current_path)
+        self.display_directory_contents()
+
+    def get_current_path(self):
+        """Return the current directory path"""
+        return self.current_path
 
 
 def main_menu():
+    file_explorer = FileExplorer()
     file_manager = FileManager()
     
     while True:
@@ -161,19 +172,19 @@ def main_menu():
         
         try:
             if choice == '1':
-                file_manager.display_directory_contents()
+                file_explorer.display_directory_contents()
             
             elif choice == '2':
                 index = int(input("Enter navigation index: "))
-                file_manager.navigate(index)
+                file_explorer.navigate(index)
             
             elif choice == '3':
-                file_manager.go_to_parent_directory()
+                file_explorer.go_to_parent_directory()
             
             elif choice == '4':
-                file_manager.display_directory_contents()
+                file_explorer.display_directory_contents()
                 indices = input("Enter file indices to select (comma-separated): ")
-                file_manager.file_selector.select_files_by_indices(indices, file_manager.current_path)
+                file_manager.file_selector.select_files_by_indices(indices, file_explorer.get_current_path())
             
             elif choice == '5':
                 dest = input("Enter destination path for copying: ")
